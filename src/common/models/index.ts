@@ -1,6 +1,7 @@
 export type { default as IInstitutionMeFullInstitution } from './i-institution-me-full-institution';
 export type { default as IInstitutionMeFullUser } from './i-institution-me-full-user';
 export type { default as IInstitutionMeFull } from './i-institution-me-full';
+export type { default as IInstitutionMeFullGroup } from './i-institution-me-full-group';
 
 export type { default as IInstitutionFacultyBrief } from './i-institution-faculty-brief';
 export type { default as IInstitutionFacultyFull } from './i-institution-faculty-full';
@@ -22,3 +23,6 @@ export type { default as IInstitutionAuthBrief } from './i-institution-auth-brie
 
 export type { default as IInstitutionScheduleLessonBrief } from './i-institution-schedule-lesson-brief';
 export type { default as IInstitutionScheduleLessonPost } from './i-institution-schedule-lesson-post';
+
+export type { default as IInstitutionHeadmanBrief } from './i-institution-headman-brief';
+export type { default as IInstitutionHeadmanPostFull } from './i-institution-headman-post-full';

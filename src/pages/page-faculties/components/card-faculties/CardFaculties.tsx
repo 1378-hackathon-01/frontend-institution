@@ -1,5 +1,6 @@
 import { ApiFaculties } from 'common/api';
 import { handleError, handleErrorAuth } from 'common/handlers';
+import { useIsHeadman } from 'common/hooks';
 import { IInstitutionFacultyBrief } from 'common/models';
 import { Box, Button, Flex, Header, Loader, Message } from 'components';
 import { useEffect, useState } from 'react';
@@ -8,6 +9,7 @@ import { CardFaculty, ModalAddFaculty } from './components';
 function CardFaculties() {
   const [faculties, setFaculties] = useState<IInstitutionFacultyBrief[] | null>(null);
   const [modalAddFaculty, setModalAddFaculty] = useState<boolean>(false);
+  const isHeadman = useIsHeadman();
 
   useEffect(() => {
     loadFaculties();
@@ -58,9 +60,11 @@ function CardFaculties() {
             direction='column'
             gap={10}
           >
-            <Flex justifyContent='flex-end'>
-              <Button onClick={() => setModalAddFaculty(true)}>Добавить факультет</Button>
-            </Flex>
+            {!isHeadman && (
+              <Flex justifyContent='flex-end'>
+                <Button onClick={() => setModalAddFaculty(true)}>Добавить факультет</Button>
+              </Flex>
+            )}
 
             {faculties.length === 0 && (
               <Message

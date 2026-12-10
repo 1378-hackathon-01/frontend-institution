@@ -4,3 +4,4 @@ export { default as ModalDeleteGroup } from './modal-delete-group/ModalDeleteGro
 export { default as CardGroup } from './card-group/CardGroup';
 export { default as CardSubjects } from './card-subjects/CardSubjects';
 export { default as ModalEditSubjectContent } from './modal-edit-subject-content/ModalEditSubjectContent';
+export { default as CardHeadmen } from './card-headmen/CardHeadmen';

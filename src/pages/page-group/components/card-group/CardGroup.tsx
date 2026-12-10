@@ -4,7 +4,8 @@ import { Box, Button, Flex, Header } from 'components';
 interface IProps {
   facultyId: string;
   group: IInstitutionGroupBrief;
-  onDeleteClick: () => void;
+  /** Не задан — кнопка удаления скрыта (у старосты) */
+  onDeleteClick?: () => void;
 }
 
 function CardGroup(props: IProps) {
@@ -20,9 +21,11 @@ function CardGroup(props: IProps) {
           <b>{props.group.abbreviation}</b> — {props.group.title}
         </div>
 
-        <Flex>
-          <Button onClick={props.onDeleteClick}>Удалить группу</Button>
-        </Flex>
+        {props.onDeleteClick && (
+          <Flex>
+            <Button onClick={props.onDeleteClick}>Удалить группу</Button>
+          </Flex>
+        )}
       </Flex>
     </Box>
   );

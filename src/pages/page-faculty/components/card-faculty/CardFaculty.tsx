@@ -2,6 +2,7 @@ import { IInstitutionFacultyFull } from 'common/models';
 import { Box, Button, Flex } from 'components';
 import { ModalDeleteFaculty } from './component';
 import { useState } from 'react';
+import { useIsHeadman } from 'common/hooks';
 
 interface IProps {
   faculty: IInstitutionFacultyFull;
@@ -9,6 +10,7 @@ interface IProps {
 
 function CardFaculty(props: IProps) {
   const [modalDelete, setModalDelete] = useState<boolean>(false);
+  const isHeadman = useIsHeadman();
 
   return (
     <Box padding={20}>
@@ -27,9 +29,11 @@ function CardFaculty(props: IProps) {
           <b>{props.faculty.abbreviation}</b> — {props.faculty.title}
         </div>
 
-        <Flex justifyContent='flex-end'>
-          <Button onClick={() => setModalDelete(true)}>Удалить</Button>
-        </Flex>
+        {!isHeadman && (
+          <Flex justifyContent='flex-end'>
+            <Button onClick={() => setModalDelete(true)}>Удалить</Button>
+          </Flex>
+        )}
       </Flex>
     </Box>
   );

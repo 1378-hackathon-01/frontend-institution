@@ -29,27 +29,44 @@ function CardMain() {
             <i>({auth.institution.title})</i>!
           </p>
 
-          <p>
-            Здесь вы можете управлять факультетами, учебными дисциплинами и группами учебного заведения, одобрять или
-            отклонять доступ рядовых пользователей к ним.
-          </p>
+          {auth.group ? (
+            <p>
+              Вы — староста группы <b>{auth.group.abbreviation}</b>. Здесь вы можете одобрять заявки студентов своей
+              группы, вести её дисциплины и расписание.
+            </p>
+          ) : (
+            <p>
+              Здесь вы можете управлять факультетами, учебными дисциплинами и группами учебного заведения, одобрять или
+              отклонять доступ рядовых пользователей к ним, назначать старост групп.
+            </p>
+          )}
         </Message>
 
         <Flex
           direction='column'
           gap={5}
         >
-          <CardLink
-            icon={<bi.Radar />}
-            href={RoutingUrls.Faculties}
-            label='Факультеты и группы'
-          />
+          {auth.group ? (
+            <CardLink
+              icon={<bi.People />}
+              href={RoutingUrls.Group.replace(':facultyId', auth.group.facultyId).replace(':groupId', auth.group.id)}
+              label={`Моя группа ${auth.group.abbreviation}`}
+            />
+          ) : (
+            <>
+              <CardLink
+                icon={<bi.Radar />}
+                href={RoutingUrls.Faculties}
+                label='Факультеты и группы'
+              />
 
-          <CardLink
-            icon={<bi.Leaf />}
-            href={RoutingUrls.Subjects}
-            label='Управление учебными дисциплинами'
-          />
+              <CardLink
+                icon={<bi.Leaf />}
+                href={RoutingUrls.Subjects}
+                label='Управление учебными дисциплинами'
+              />
+            </>
+          )}
 
           <CardLink
             icon={<bi.Calendar3 />}

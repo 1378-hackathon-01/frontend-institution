@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useRecoilValue } from 'recoil';
+import { atomUser } from 'common/atoms';
 import { Page, Flex, Box, Header, Message, Loader } from 'components';
 import { PageUser, ScrollFiller } from 'shared/components';
 import { SCHEDULE_SLOTS, WEEKDAYS, WeekType, formatTime, minutesToTime, timeToMinutes } from 'common/const/schedule';
@@ -30,6 +32,16 @@ function PageSchedule() {
 
   const [selectedFacultyId, setSelectedFacultyId] = useState<string | null>(null);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+
+  // Старосте сразу открывается его группа (пользователь загружается в PageUser, поэтому через эффект)
+  const headmanGroup = useRecoilValue(atomUser)?.group;
+
+  useEffect(() => {
+    if (headmanGroup) {
+      setSelectedFacultyId(headmanGroup.facultyId);
+      setSelectedGroupId(headmanGroup.id);
+    }
+  }, [headmanGroup?.id]);
   const [weekType, setWeekType] = useState<WeekType>(WeekType.Odd);
   const [modalData, setModalData] = useState<IModalData | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);

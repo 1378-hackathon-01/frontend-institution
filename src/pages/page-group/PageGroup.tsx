@@ -10,8 +10,10 @@ import {
 } from 'common/models';
 import { ApiGroups, ApiStudents, ApiSubjects } from 'common/api';
 import { handleError, handleErrorAuth } from 'common/handlers';
+import { useIsHeadman } from 'common/hooks';
 import {
   CardGroup,
+  CardHeadmen,
   CardStudentsApproves,
   CardStudentsRequests,
   CardSubjects,
@@ -32,6 +34,8 @@ function PageGroups() {
 
   const [modalDeleteGroup, setModalDeleteGroup] = useState<boolean>(false);
   const [modalEditSubject, setModalEditSubject] = useState<IInstitutionSubjectBrief | null>(null);
+
+  const isHeadman = useIsHeadman();
 
   useEffect(() => {
     loadGroup();
@@ -236,7 +240,14 @@ function PageGroups() {
             <CardGroup
               facultyId={facultyId ?? ''}
               group={group}
-              onDeleteClick={() => setModalDeleteGroup(true)}
+              onDeleteClick={isHeadman ? undefined : () => setModalDeleteGroup(true)}
+            />
+          )}
+
+          {!isHeadman && facultyId != null && groupId != null && (
+            <CardHeadmen
+              facultyId={facultyId}
+              groupId={groupId}
             />
           )}
 

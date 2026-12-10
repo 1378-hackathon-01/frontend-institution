@@ -1,4 +1,5 @@
 import { IInstitutionSubjectBrief } from 'common/models';
+import { useIsHeadman } from 'common/hooks';
 import { Box, Button, Flex, Header, Message } from 'components';
 
 interface IProps {
@@ -8,6 +9,8 @@ interface IProps {
 }
 
 function CardSubjects(props: IProps) {
+  const isHeadman = useIsHeadman();
+
   return (
     <Box padding={20}>
       <Flex
@@ -16,9 +19,11 @@ function CardSubjects(props: IProps) {
       >
         <Header>Список учебных дисциплин</Header>
 
-        <Flex justifyContent='flex-end'>
-          <Button onClick={props.onAddClick}>Добавить</Button>
-        </Flex>
+        {!isHeadman && (
+          <Flex justifyContent='flex-end'>
+            <Button onClick={props.onAddClick}>Добавить</Button>
+          </Flex>
+        )}
 
         <Flex
           direction='column'
@@ -53,15 +58,17 @@ function CardSubjects(props: IProps) {
                   <b>{x.abbreviation}</b> — {x.title}
                 </div>
 
-                <Flex justifyContent='flex-end'>
-                  <Button
-                    padding={5}
-                    fontSize={0.9}
-                    onClick={() => props.onDeleteClick(x)}
-                  >
-                    Удалить
-                  </Button>
-                </Flex>
+                {!isHeadman && (
+                  <Flex justifyContent='flex-end'>
+                    <Button
+                      padding={5}
+                      fontSize={0.9}
+                      onClick={() => props.onDeleteClick(x)}
+                    >
+                      Удалить
+                    </Button>
+                  </Flex>
+                )}
               </Flex>
             </Box>
           ))}

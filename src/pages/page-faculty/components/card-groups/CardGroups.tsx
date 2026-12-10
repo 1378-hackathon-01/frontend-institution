@@ -1,4 +1,5 @@
 import { RoutingUrls } from 'common/const';
+import { useIsHeadman } from 'common/hooks';
 import { IInstitutionGroupBrief } from 'common/models';
 import { Box, Button, Flex, Header, Message } from 'components';
 
@@ -9,6 +10,8 @@ interface IProps {
 }
 
 function CardGroups(props: IProps) {
+  const isHeadman = useIsHeadman();
+
   return (
     <Box padding={20}>
       <Flex
@@ -17,9 +20,11 @@ function CardGroups(props: IProps) {
       >
         <Header>Список групп</Header>
 
-        <Flex justifyContent='flex-end'>
-          <Button onClick={props.onCreateClick}>Создать группу</Button>
-        </Flex>
+        {!isHeadman && (
+          <Flex justifyContent='flex-end'>
+            <Button onClick={props.onCreateClick}>Создать группу</Button>
+          </Flex>
+        )}
 
         {props.groups.length === 0 && (
           <Message

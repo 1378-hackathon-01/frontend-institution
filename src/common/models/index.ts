@@ -19,3 +19,6 @@ export type { default as IInstitutionGroupSubjectFull } from './i-institution-gr
 export type { default as IInstitutionGroupSubjectPatch } from './i-institution-group-subject-patch';
 
 export type { default as IInstitutionAuthBrief } from './i-institution-auth-brief';
+
+export type { default as IInstitutionScheduleLessonBrief } from './i-institution-schedule-lesson-brief';
+export type { default as IInstitutionScheduleLessonPost } from './i-institution-schedule-lesson-post';

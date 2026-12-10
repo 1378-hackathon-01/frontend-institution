@@ -73,7 +73,7 @@
     &.active {
       background-color: var(--color-accent-01);
       color: #fff;
-      border-color: var(--color-accent-01);;
+      border-color: var(--color-accent-01);
     }
   }
 }
@@ -210,4 +210,8 @@
       }
     }
   }
+}
+.off-grid-lesson {
+  cursor: pointer;
+  text-decoration: underline;
 }

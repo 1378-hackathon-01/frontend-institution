@@ -1,12 +1,8 @@
 import { Select } from 'components';
-
-interface IFaculty {
-  id: string;
-  name: string;
-}
+import { IInstitutionFacultyBrief } from 'common/models';
 
 interface IProps {
-  faculties: IFaculty[];
+  faculties: IInstitutionFacultyBrief[];
   selectedFacultyId: string | null;
   onFacultyChange: (facultyId: string) => void;
 }
@@ -23,8 +19,11 @@ function FacultySelector(props: IProps) {
       >
         <option value=''>-- Выберите факультет --</option>
         {faculties.map((faculty) => (
-          <option key={faculty.id} value={faculty.id}>
-            {faculty.name}
+          <option
+            key={faculty.id}
+            value={faculty.id}
+          >
+            {faculty.title === faculty.abbreviation ? faculty.title : `${faculty.title} (${faculty.abbreviation})`}
           </option>
         ))}
       </Select>

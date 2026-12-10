@@ -1,8 +1,8 @@
 import { Select } from 'components';
-import { IScheduleGroup } from 'common/models/i-schedule-group';
+import { IInstitutionGroupBrief } from 'common/models';
 
 interface IProps {
-  groups: IScheduleGroup[];
+  groups: IInstitutionGroupBrief[] | null;
   selectedGroupId: string | null;
   onGroupChange: (groupId: string) => void;
   selectedFacultyId: string | null;
@@ -11,9 +11,13 @@ interface IProps {
 function GroupSelector(props: IProps) {
   const { groups, selectedGroupId, onGroupChange, selectedFacultyId } = props;
 
-  const filteredGroups = selectedFacultyId
-    ? groups.filter((group) => group.facultyId === selectedFacultyId)
-    : groups;
+  const placeholder = !selectedFacultyId
+    ? '-- Сначала выберите факультет --'
+    : groups == null
+      ? 'Загрузка...'
+      : groups.length === 0
+        ? '-- На факультете нет групп --'
+        : '-- Выберите группу --';
 
   return (
     <div className='group-selector-s7w9'>
@@ -22,12 +26,13 @@ function GroupSelector(props: IProps) {
         value={selectedGroupId || ''}
         onChange={(value) => onGroupChange(value)}
       >
-        <option value='' disabled={!selectedFacultyId}>
-          {selectedFacultyId ? '-- Выберите группу --' : '-- Сначала выберите факультет --'}
-        </option>
-        {filteredGroups.map((group) => (
-          <option key={group.id} value={group.id}>
-            {group.name}
+        <option value=''>{placeholder}</option>
+        {(groups ?? []).map((group) => (
+          <option
+            key={group.id}
+            value={group.id}
+          >
+            {group.title === group.abbreviation ? group.title : `${group.title} (${group.abbreviation})`}
           </option>
         ))}
       </Select>

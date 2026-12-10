@@ -1,133 +1,163 @@
-import { useState } from 'react';
-import { Page, Flex, Box, Header, Input, Button, Message } from 'components';
+import { useEffect, useState } from 'react';
+import { Page, Flex, Box, Header, Message, Loader } from 'components';
 import { PageUser, ScrollFiller } from 'shared/components';
-import { WeekType } from 'common/const/schedule';
-import { IScheduleLesson } from 'common/models/i-schedule-lesson';
-import { IScheduleGroup } from 'common/models/i-schedule-group';
+import { SCHEDULE_SLOTS, WEEKDAYS, WeekType, formatTime, minutesToTime, timeToMinutes } from 'common/const/schedule';
+import { ApiFaculties, ApiGroups, ApiSchedule, ApiSubjects } from 'common/api';
+import { ApiError, ApiErrorCode } from 'common/api-lib';
+import { handleError, handleErrorAuth } from 'common/handlers';
+import {
+  IInstitutionFacultyBrief,
+  IInstitutionGroupBrief,
+  IInstitutionScheduleLessonBrief,
+  IInstitutionScheduleLessonPost,
+  IInstitutionSubjectBrief,
+} from 'common/models';
 import { FacultySelector, GroupSelector, WeekToggle, ScheduleGrid, LessonModal } from './components';
+import { getLessonSlot, isLessonInWeek } from './components/ScheduleGrid';
 import './style.scss';
 
+interface IModalData {
+  lesson?: IInstitutionScheduleLessonBrief;
+  dayOfWeek?: number;
+  slotNumber?: number;
+}
+
 function PageSchedule() {
-  // Mock данные для факультетов
-  const mockFaculties = [
-    { id: '1', name: 'Факультет информатики' },
-    { id: '2', name: 'Экономический факультет' },
-    { id: '3', name: 'Юридический факультет' },
-  ];
-
-  // Mock данные для групп
-  const mockGroups: IScheduleGroup[] = [
-    { id: '1', name: 'ИВТ-101', facultyId: '1', facultyName: 'Факультет информатики' },
-    { id: '2', name: 'ИВТ-102', facultyId: '1', facultyName: 'Факультет информатики' },
-    { id: '3', name: 'ЭК-201', facultyId: '2', facultyName: 'Экономический факультет' },
-    { id: '4', name: 'ЭК-202', facultyId: '2', facultyName: 'Экономический факультет' },
-    { id: '5', name: 'ЮР-301', facultyId: '3', facultyName: 'Юридический факультет' },
-  ];
-
-  // Mock данные для занятий
-  const mockLessons: IScheduleLesson[] = [
-    {
-      id: '1',
-      dayOfWeek: 1,
-      slotNumber: 1,
-      weekType: 'even',
-      subjectName: 'Математический анализ',
-      teacherName: 'Иванов И.И.',
-      room: '201',
-    },
-    {
-      id: '2',
-      dayOfWeek: 1,
-      slotNumber: 2,
-      weekType: 'even',
-      subjectName: 'Программирование',
-      teacherName: 'Петров П.П.',
-      room: '305',
-    },
-    {
-      id: '3',
-      dayOfWeek: 2,
-      slotNumber: 1,
-      weekType: 'even',
-      subjectName: 'Физика',
-      teacherName: 'Сидоров С.С.',
-      room: '102',
-    },
-  ];
+  const [faculties, setFaculties] = useState<IInstitutionFacultyBrief[] | null>(null);
+  const [groups, setGroups] = useState<IInstitutionGroupBrief[] | null>(null);
+  const [subjects, setSubjects] = useState<IInstitutionSubjectBrief[]>([]);
+  const [lessons, setLessons] = useState<IInstitutionScheduleLessonBrief[] | null>(null);
 
   const [selectedFacultyId, setSelectedFacultyId] = useState<string | null>(null);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
-  const [weekType, setWeekType] = useState<WeekType>(WeekType.Even);
-  const [lessons, setLessons] = useState<IScheduleLesson[]>(mockLessons);
-  const [academicYearStart, setAcademicYearStart] = useState('2024-09-01');
-  const [academicYearEnd, setAcademicYearEnd] = useState('2025-06-30');
+  const [weekType, setWeekType] = useState<WeekType>(WeekType.Odd);
+  const [modalData, setModalData] = useState<IModalData | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
 
-  const handleFacultyChange = (facultyId: string) => {
-    setSelectedFacultyId(facultyId);
-    setSelectedGroupId(null); // Сбросить выбранную группу при смене факультета
-  };
+  useEffect(() => {
+    handleError(() =>
+      handleErrorAuth(async () => {
+        setFaculties(await ApiFaculties.getInstance().getAll());
+      })
+    );
+  }, []);
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalData, setModalData] = useState<{
-    lesson?: IScheduleLesson;
-    dayOfWeek?: number;
-    slotNumber?: number;
-  } | null>(null);
+  useEffect(() => {
+    setGroups(null);
 
-  const handleSlotClick = (dayOfWeek: number, slotNumber: number) => {
-    if (!selectedGroupId) {
-      alert('Выберите группу');
+    if (!selectedFacultyId) {
       return;
     }
 
-    setModalData({ dayOfWeek, slotNumber });
-    setIsModalOpen(true);
+    handleError(() =>
+      handleErrorAuth(async () => {
+        setGroups(await ApiGroups.getInstance().getAll(selectedFacultyId));
+      })
+    );
+  }, [selectedFacultyId]);
+
+  useEffect(() => {
+    setLessons(null);
+    setSubjects([]);
+    setMoveError(null);
+
+    if (!selectedFacultyId || !selectedGroupId) {
+      return;
+    }
+
+    loadGroupData(selectedFacultyId, selectedGroupId);
+  }, [selectedFacultyId, selectedGroupId]);
+
+  const loadGroupData = (facultyId: string, groupId: string) =>
+    handleError(() =>
+      handleErrorAuth(async () => {
+        const [groupSubjects, groupLessons] = await Promise.all([
+          ApiSubjects.getInstance().getGroupAll(facultyId, groupId),
+          ApiSchedule.getInstance().getAll(facultyId, groupId),
+        ]);
+
+        setSubjects(groupSubjects);
+        setLessons(groupLessons);
+      })
+    );
+
+  const reloadLessons = () =>
+    handleError(() =>
+      handleErrorAuth(async () => {
+        setLessons(await ApiSchedule.getInstance().getAll(selectedFacultyId!, selectedGroupId!));
+      })
+    );
+
+  const handleFacultyChange = (facultyId: string) => {
+    setSelectedFacultyId(facultyId || null);
+    setSelectedGroupId(null);
   };
 
-  const handleLessonClick = (lesson: IScheduleLesson) => {
-    setModalData({ lesson });
-    setIsModalOpen(true);
-  };
+  /** Ошибки, которые можно показать пользователю, превращаются в текст; остальные — страница ошибки */
+  const runLessonOperation = async (operation: () => Promise<void>): Promise<string | null> => {
+    try {
+      await handleErrorAuth(operation);
+      return null;
+    } catch (e) {
+      if (e instanceof ApiError && e.code === ApiErrorCode.Conflict) {
+        return 'Занятие пересекается по времени с другим занятием группы.';
+      }
 
-  const handleSaveLesson = (lessonData: Partial<IScheduleLesson>) => {
-    if (modalData?.lesson) {
-      // Редактирование существующего занятия
-      setLessons((prev) =>
-        prev.map((lesson) => (lesson.id === modalData.lesson!.id ? { ...lesson, ...lessonData } : lesson))
-      );
-    } else {
-      // Создание нового занятия
-      const newLesson: IScheduleLesson = {
-        id: Date.now().toString(),
-        dayOfWeek: lessonData.dayOfWeek!,
-        slotNumber: lessonData.slotNumber!,
-        weekType: weekType,
-        subjectName: lessonData.subjectName!,
-        teacherName: lessonData.teacherName,
-        room: lessonData.room,
-      };
-      setLessons((prev) => [...prev, newLesson]);
+      if (e instanceof ApiError && e.code === ApiErrorCode.BadRequest) {
+        return 'Проверьте данные: время начала должно быть раньше окончания, дисциплина — привязана к группе.';
+      }
+
+      if (e instanceof ApiError && e.code === ApiErrorCode.NotFound) {
+        await reloadLessons();
+        return 'Занятие или дисциплина не найдены — возможно, их уже удалили.';
+      }
+
+      return handleError(() => Promise.reject(e));
     }
   };
 
-  const handleMoveLesson = (lessonId: string, newDayOfWeek: number, newSlotNumber: number) => {
-    setLessons((prev) =>
-      prev.map((lesson) =>
-        lesson.id === lessonId ? { ...lesson, dayOfWeek: newDayOfWeek, slotNumber: newSlotNumber } : lesson
+  const handleSave = (request: IInstitutionScheduleLessonPost, lesson?: IInstitutionScheduleLessonBrief) =>
+    runLessonOperation(async () => {
+      if (lesson) {
+        await ApiSchedule.getInstance().update(selectedFacultyId!, selectedGroupId!, lesson.id, request);
+      } else {
+        await ApiSchedule.getInstance().create(selectedFacultyId!, selectedGroupId!, request);
+      }
+
+      await reloadLessons();
+    });
+
+  /** Перенос перетаскиванием: начало — в начало пары, длительность сохраняется */
+  const handleMove = async (lesson: IInstitutionScheduleLessonBrief, dayOfWeek: number, slotNumber: number) => {
+    const slot = SCHEDULE_SLOTS.find((x) => x.number === slotNumber)!;
+    const start = timeToMinutes(slot.start);
+    const duration = timeToMinutes(lesson.endTime) - timeToMinutes(lesson.startTime);
+
+    setMoveError(
+      await handleSave(
+        {
+          subjectId: lesson.subjectId,
+          dayOfWeek,
+          startTime: `${slot.start}:00`,
+          endTime: `${minutesToTime(start + duration)}:00`,
+          weekParity: lesson.weekParity,
+          room: lesson.room,
+          teacher: lesson.teacher,
+        },
+        lesson
       )
     );
   };
 
-  const handleSave = () => {
-    // В реальном приложении здесь будет отправка данных на сервер
-    console.log('Saving schedule...', {
-      groupId: selectedGroupId,
-      academicYearStart,
-      academicYearEnd,
-      lessons,
+  const handleDelete = (lesson: IInstitutionScheduleLessonBrief) =>
+    runLessonOperation(async () => {
+      await ApiSchedule.getInstance().delete(selectedFacultyId!, selectedGroupId!, lesson.id);
+      await reloadLessons();
     });
-    alert('Расписание сохранено');
-  };
+
+  const offGridLessons = (lessons ?? []).filter(
+    (lesson) => isLessonInWeek(lesson, weekType) && (getLessonSlot(lesson) == null || lesson.dayOfWeek === 7)
+  );
 
   return (
     <Page title='Редактор расписаний'>
@@ -151,47 +181,30 @@ function PageSchedule() {
                 Редактор расписаний
               </Header>
 
-              <Message
-                type='warning'
-                title='Функционал ограничен'
-              >
-                <p>Ограниченное время разработки веб-платформы не позволило довести до конца расписание занятие.</p>
-                <p>
-                  В данной версии платформы, вы можете оценить визуал и удобство работы с расписанием, но не изменить
-                  его фактические данные.
-                </p>
-              </Message>
-
-              <Flex
-                gap={20}
-                alignItems='flex-end'
-              >
-                <Input
-                  type='date'
-                  label='Начало учебного года:'
-                  value={academicYearStart}
-                  onChange={(text) => setAcademicYearStart(text)}
+              {faculties == null ? (
+                <Loader
+                  variant='line'
+                  size='default'
+                  color='01'
                 />
-                <Input
-                  type='date'
-                  label='Конец учебного года:'
-                  value={academicYearEnd}
-                  onChange={(text) => setAcademicYearEnd(text)}
-                />
-              </Flex>
+              ) : faculties.length === 0 ? (
+                <Message type='info'>Сначала создайте факультет и группы в разделе «Факультеты».</Message>
+              ) : (
+                <>
+                  <FacultySelector
+                    faculties={faculties}
+                    selectedFacultyId={selectedFacultyId}
+                    onFacultyChange={handleFacultyChange}
+                  />
 
-              <FacultySelector
-                faculties={mockFaculties}
-                selectedFacultyId={selectedFacultyId}
-                onFacultyChange={handleFacultyChange}
-              />
-
-              <GroupSelector
-                groups={mockGroups}
-                selectedGroupId={selectedGroupId}
-                onGroupChange={setSelectedGroupId}
-                selectedFacultyId={selectedFacultyId}
-              />
+                  <GroupSelector
+                    groups={selectedFacultyId ? groups : []}
+                    selectedGroupId={selectedGroupId}
+                    onGroupChange={(groupId) => setSelectedGroupId(groupId || null)}
+                    selectedFacultyId={selectedFacultyId}
+                  />
+                </>
+              )}
             </Flex>
           </Box>
 
@@ -201,35 +214,75 @@ function PageSchedule() {
                 direction='column'
                 gap={20}
               >
-                <Flex
-                  justifyContent='space-between'
-                  alignItems='center'
-                >
-                  <WeekToggle
-                    weekType={weekType}
-                    onWeekTypeChange={setWeekType}
-                  />
-                  <Button onClick={handleSave}>Сохранить</Button>
-                </Flex>
-                <ScheduleGrid
-                  lessons={lessons}
+                <WeekToggle
                   weekType={weekType}
-                  onSlotClick={handleSlotClick}
-                  onLessonClick={handleLessonClick}
-                  onMoveLesson={handleMoveLesson}
+                  onWeekTypeChange={setWeekType}
                 />
+
+                {lessons == null ? (
+                  <Loader
+                    variant='line'
+                    size='default'
+                    color='01'
+                  />
+                ) : (
+                  <>
+                    {subjects.length === 0 && (
+                      <Message type='warning'>
+                        К группе не привязано ни одной дисциплины — добавьте их на странице группы, иначе занятия не
+                        создать.
+                      </Message>
+                    )}
+
+                    {moveError && (
+                      <Message
+                        type='error'
+                        title='Не удалось перенести занятие'
+                      >
+                        {moveError}
+                      </Message>
+                    )}
+
+                    <ScheduleGrid
+                      lessons={lessons}
+                      weekType={weekType}
+                      onSlotClick={(dayOfWeek, slotNumber) => setModalData({ dayOfWeek, slotNumber })}
+                      onLessonClick={(lesson) => setModalData({ lesson })}
+                      onMoveLesson={handleMove}
+                    />
+
+                    {offGridLessons.length > 0 && (
+                      <Message
+                        type='info'
+                        title='Занятия вне сетки пар'
+                      >
+                        {offGridLessons.map((lesson) => (
+                          <div key={lesson.id}>
+                            <span
+                              className='off-grid-lesson'
+                              onClick={() => setModalData({ lesson })}
+                            >
+                              {WEEKDAYS.find((x) => x.id === lesson.dayOfWeek)?.short ?? 'Вс'},{' '}
+                              {formatTime(lesson.startTime)} - {formatTime(lesson.endTime)}: {lesson.subjectTitle}
+                            </span>
+                          </div>
+                        ))}
+                      </Message>
+                    )}
+                  </>
+                )}
               </Flex>
             </Box>
           )}
 
           <LessonModal
-            isOpen={isModalOpen}
-            onClose={() => {
-              setIsModalOpen(false);
-              setModalData(null);
-            }}
-            onSave={handleSaveLesson}
-            initialData={modalData?.lesson}
+            isOpen={modalData != null}
+            onClose={() => setModalData(null)}
+            onSave={handleSave}
+            onDelete={handleDelete}
+            subjects={subjects}
+            weekType={weekType}
+            lesson={modalData?.lesson}
             dayOfWeek={modalData?.dayOfWeek}
             slotNumber={modalData?.slotNumber}
           />

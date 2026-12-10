@@ -3,7 +3,7 @@ import * as bi from 'react-bootstrap-icons';
 import { Box } from 'components';
 import './style.scss';
 
-type InputType = 'text' | 'password' | 'date' | 'number' | 'email' | 'button';
+type InputType = 'text' | 'password' | 'date' | 'time' | 'number' | 'email' | 'button';
 
 interface IProps {
   value?: string;

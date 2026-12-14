@@ -10,7 +10,7 @@ RUN npm install
 # Копируем исходный код
 COPY . .
 
-# Адрес API подставляется CRA на этапе сборки (пусто — https://api.studgram.ru)
+# Адрес API подставляется CRA на этапе сборки (пусто — http://localhost:5222)
 ARG REACT_APP_API_URL=
 ENV REACT_APP_API_URL=$REACT_APP_API_URL
 

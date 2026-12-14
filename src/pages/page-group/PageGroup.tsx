@@ -1,3 +1,4 @@
+import { AssignmentForm } from './components/AssignmentForm';
 import { useParams } from 'react-router';
 import { Box, Flex, Page } from 'components';
 import { PageUser, ScrollFiller } from 'shared/components';
@@ -281,6 +282,9 @@ function PageGroups() {
               onEditClick={setModalEditSubject}
               onRemoveClick={handleSubjectRemoveClick}
             />
+          )}
+          {isHeadman && facultyId && groupId && groupSubjects && (
+            <AssignmentForm key={groupId} facultyId={facultyId} groupId={groupId} subjects={groupSubjects} />
           )}
           <ScrollFiller />
         </Flex>

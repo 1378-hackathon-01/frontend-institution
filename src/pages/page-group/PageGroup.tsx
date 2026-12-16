@@ -245,8 +245,10 @@ function PageGroups() {
             />
           )}
 
-          {!isHeadman && facultyId != null && groupId != null && (
+          {!isHeadman && facultyId != null && groupId != null && approves != null && (
             <CardHeadmen
+              key={groupId}
+              students={approves}
               facultyId={facultyId}
               groupId={groupId}
             />

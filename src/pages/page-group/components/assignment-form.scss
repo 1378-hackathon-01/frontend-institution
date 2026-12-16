@@ -1,0 +1,54 @@
+.assignment-form {
+  fieldset {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1rem;
+    align-items: end;
+  }
+
+  &__row select {
+    width: 100%;
+    padding-right: 2rem;
+    text-overflow: ellipsis;
+  }
+
+  &__field {
+    display: grid;
+    gap: 0.2rem;
+    color: var(--color-accent-01);
+    font-size: 0.75rem;
+  }
+
+  input, textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 0.51rem;
+    border: 0;
+    border-radius: 0.19rem;
+    background: var(--color-background-01);
+    box-shadow: inset 0.06rem 0.06rem 0.125rem 0.06rem rgba(57, 58, 66, 0.25);
+    font: 1rem 'PT Sans', sans-serif;
+
+    &:focus-visible {
+      outline: 1px solid var(--color-accent-01);
+    }
+  }
+
+  textarea { resize: vertical; }
+  &__actions { justify-self: end; }
+  [role='status']:not(:empty) { margin-top: 1rem; }
+
+  @media (max-width: 600px) {
+    &__row { grid-template-columns: 1fr; }
+  }
+}

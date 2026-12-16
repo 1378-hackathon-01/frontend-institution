@@ -21,11 +21,11 @@ class ApiHeadmen extends BaseApiClient {
     return response;
   }
 
-  async create(facultyId: string, groupId: string, fullName: string): Promise<IInstitutionHeadmanPostFull> {
+  async create(facultyId: string, groupId: string, studentId: string): Promise<IInstitutionHeadmanPostFull> {
     const response = await this.sendRequestAuth<IInstitutionHeadmanPostFull>(
       'post',
       `/institution/faculties/${facultyId}/groups/${groupId}/headmen`,
-      { fullName }
+      { studentId }
     );
 
     return response;

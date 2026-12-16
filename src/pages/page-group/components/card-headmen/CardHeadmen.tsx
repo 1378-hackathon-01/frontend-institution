@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { ApiHeadmen } from 'common/api';
 import { handleError, handleErrorAuth } from 'common/handlers';
-import { IInstitutionHeadmanBrief, IInstitutionHeadmanPostFull } from 'common/models';
-import { Box, Button, Flex, Header, Input, Loader, Message } from 'components';
+import { IInstitutionHeadmanBrief, IInstitutionHeadmanPostFull, IInstitutionStudentApproveFull } from 'common/models';
+import { Box, Button, Flex, Header, Loader, Message, Select } from 'components';
 
 interface IProps {
   facultyId: string;
   groupId: string;
+  students: IInstitutionStudentApproveFull[];
 }
 
 /** Старосты группы: сотрудник вуза назначает их и выдаёт им логин и пароль */
@@ -14,7 +15,7 @@ function CardHeadmen(props: IProps) {
   const { facultyId, groupId } = props;
 
   const [headmen, setHeadmen] = useState<IInstitutionHeadmanBrief[] | null>(null);
-  const [fullName, setFullName] = useState('');
+  const [studentId, setStudentId] = useState('');
   const [created, setCreated] = useState<IInstitutionHeadmanPostFull | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -29,8 +30,11 @@ function CardHeadmen(props: IProps) {
       })
     );
 
+  const candidates = props.students.filter(student => !headmen?.some(headman => headman.studentId === student.id));
+  const selected = candidates.some(student => student.id === studentId);
+
   const handleCreate = async () => {
-    if (!fullName.trim()) {
+    if (!selected) {
       return;
     }
 
@@ -38,8 +42,8 @@ function CardHeadmen(props: IProps) {
 
     await handleError(() =>
       handleErrorAuth(async () => {
-        setCreated(await ApiHeadmen.getInstance().create(facultyId, groupId, fullName.trim()));
-        setFullName('');
+        setCreated(await ApiHeadmen.getInstance().create(facultyId, groupId, studentId));
+        setStudentId('');
       })
     );
 
@@ -140,16 +144,20 @@ function CardHeadmen(props: IProps) {
           gap={10}
           alignItems='flex-end'
         >
-          <Input
-            type='text'
-            label='ФИО нового старосты'
-            value={fullName}
-            onChange={setFullName}
-            placeholder='Иванов Иван Иванович'
-          />
+          <Select
+            label='Студент группы'
+            value={selected ? studentId : ''}
+            onChange={setStudentId}
+            disabled={busy || !headmen || !candidates.length}
+          >
+            <option value=''>{candidates.length ? 'Выберите студента' : 'Нет доступных студентов'}</option>
+            {candidates.map(student => (
+              <option key={student.id} value={student.id}>{student.fullName || student.id}</option>
+            ))}
+          </Select>
           <Button
             onClick={handleCreate}
-            disabled={busy || !fullName.trim()}
+            disabled={busy || !headmen || !selected}
           >
             Назначить
           </Button>

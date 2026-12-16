@@ -1,7 +1,8 @@
 import { FormEvent, useState } from 'react';
 import { ApiGroups } from 'common/api';
 import { IInstitutionSubjectBrief } from 'common/models';
-import { Box, Flex } from 'components';
+import { Box, Button, Flex, Header, Message, Select } from 'components';
+import './assignment-form.scss';
 
 interface Props {
   facultyId: string;
@@ -11,7 +12,7 @@ interface Props {
 
 export function AssignmentForm({ facultyId, groupId, subjects }: Props) {
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
 
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -21,11 +22,11 @@ export function AssignmentForm({ facultyId, groupId, subjects }: Props) {
     const description = String(data.get('description')).trim();
     const attachments = String(data.get('attachments')).split(/\s+/).filter(Boolean);
     if (!description || deadline.getTime() <= Date.now()) {
-      setMessage('Введите описание и укажите будущий дедлайн.');
+      setFeedback({ type: 'error', text: 'Введите описание и укажите будущий дедлайн.' });
       return;
     }
     if (attachments.length > 5 || attachments.some(url => !/^https:\/\/\S+$/i.test(url) || url.length > 1000)) {
-      setMessage('Можно добавить до пяти HTTPS-ссылок длиной до 1000 символов.');
+      setFeedback({ type: 'error', text: 'Можно добавить до пяти HTTPS-ссылок длиной до 1000 символов.' });
       return;
     }
     setBusy(true);
@@ -34,9 +35,9 @@ export function AssignmentForm({ facultyId, groupId, subjects }: Props) {
         subjectId: String(data.get('subject')), description, deadline: deadline.toISOString(), attachments,
       });
       form.reset();
-      setMessage('Задание опубликовано.');
+      setFeedback({ type: 'success', text: 'Задание опубликовано.' });
     } catch {
-      setMessage('Не удалось опубликовать задание. Проверьте данные и повторите попытку.');
+      setFeedback({ type: 'error', text: 'Не удалось опубликовать задание. Проверьте данные и повторите попытку.' });
     } finally {
       setBusy(false);
     }
@@ -44,21 +45,38 @@ export function AssignmentForm({ facultyId, groupId, subjects }: Props) {
 
   return (
     <Box padding={20}>
-      <h3>Домашнее задание</h3>
-      {subjects.length === 0 ? <p>У группы пока нет дисциплин.</p> : (
-        <form onSubmit={publish}>
-          <Flex direction='column' gap={10}>
-            <label>Дисциплина <select name='subject' required>
-              {subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.title}</option>)}
-            </select></label>
-            <label>Описание <textarea name='description' maxLength={2000} required /></label>
-            <label>Дедлайн по местному времени <input type='datetime-local' name='deadline' required /></label>
-            <label>Ссылки на материалы, по одной на строку <textarea name='attachments' /></label>
-            <button type='submit' disabled={busy}>Опубликовать</button>
-            <span role='status'>{message}</span>
-          </Flex>
-        </form>
-      )}
+      <Flex direction='column' gap={20}>
+        <Header>Домашнее задание</Header>
+        {subjects.length === 0 ? <Message type='info'>У группы пока нет дисциплин.</Message> : (
+          <form className='assignment-form' onSubmit={publish} onChange={() => setFeedback(null)}>
+            <fieldset disabled={busy}>
+              <div className='assignment-form__row'>
+                <Select name='subject' label='Дисциплина'>
+                  {subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.title}</option>)}
+                </Select>
+                <label className='assignment-form__field'>
+                  Дедлайн по местному времени
+                  <input type='datetime-local' name='deadline' required />
+                </label>
+              </div>
+              <label className='assignment-form__field'>
+                Описание задания
+                <textarea name='description' rows={4} maxLength={2000} required />
+              </label>
+              <label className='assignment-form__field'>
+                Ссылки на материалы (необязательно)
+                <textarea name='attachments' rows={2} placeholder='До пяти HTTPS-ссылок, по одной на строку' />
+              </label>
+              <div className='assignment-form__actions'>
+                <Button disabled={busy}>{busy ? 'Публикация…' : 'Опубликовать задание'}</Button>
+              </div>
+            </fieldset>
+            <div role='status'>
+              {feedback && <Message type={feedback.type}>{feedback.text}</Message>}
+            </div>
+          </form>
+        )}
+      </Flex>
     </Box>
   );
 }

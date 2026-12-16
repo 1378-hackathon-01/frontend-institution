@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import * as bi from 'react-bootstrap-icons';
 import { createClassName } from 'common/helpers';
 import { Box } from 'components';
@@ -8,15 +9,18 @@ interface IProps {
   label?: string;
   icon?: React.ReactNode;
   value?: string;
+  name?: string;
+  disabled?: boolean;
   onChange?: (value: string) => void;
 }
 
 function Select(props: IProps) {
+  const id = useId();
   const className = createClassName('select-P6sk', props.icon != null ? 'iconed-fC7R' : null);
 
   return (
     <div className='select-box-TaOg'>
-      {props.label != null && <div className='label-dmno'>{props.label}</div>}
+      {props.label != null && <label className='label-dmno' htmlFor={id}>{props.label}</label>}
       <Box
         variant='darker'
         shadow='inside'
@@ -27,6 +31,9 @@ function Select(props: IProps) {
             <bi.ChevronDown />
           </div>
           <select
+            id={id}
+            name={props.name}
+            disabled={props.disabled}
             className={className}
             value={props.value}
             onChange={(e) => props.onChange?.(e.target.value)}
